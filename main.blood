@@ -1,0 +1,80 @@
+namespace deadshift
+
+@export("ds_count")
+pub fn count(wave: i32) -> i32 { 10 + 18 * wave }
+
+@export("ds_kind")
+pub fn kind(wave: i32, index: i32) -> i32 {
+    if wave == 5 && index == 16 { return 3 }
+    if wave >= 3 && index % 11 == 5 { return 2 }
+    if wave >= 2 && index % 4 == 1 { return 1 }
+    0
+}
+
+@export("ds_health")
+pub fn health(enemy: i32) -> i32 {
+    match enemy {
+        1 => 1
+        2 => 8
+        3 => 110
+        _ => 2
+    }
+}
+
+@export("ds_speed")
+pub fn speed(wave: i32, enemy: i32, phase: f64) -> f64 {
+    let base = 19.0 + wave.to_f64() * 3.8
+    match enemy {
+        1 => base * 1.85
+        2 => base * 0.76
+        3 => if phase < 0.18 { 105.0 } else { 23.0 }
+        _ => base
+    }
+}
+
+@export("ds_move")
+pub fn advance(pos: f64, dx: f64, dy: f64, step: f64, limit: f64) -> f64 {
+    let length = std.f64.sqrt(dx * dx + dy * dy)
+    if length == 0.0 { return pos }
+    std.f64.clamp(pos + dx * step / length, 10.0, limit - 10.0)
+}
+
+@export("ds_hit")
+pub fn hit(dx: f64, dy: f64, radius: f64) -> bool {
+    dx * dx + dy * dy <= radius * radius
+}
+
+@export("ds_damage")
+pub fn damage(hp: i32, enemy: i32, immune: i32) -> i32 {
+    if immune > 0 { return hp }
+    let bite: i32 = if enemy >= 2 { 30 } else { 15 }
+    std.num.max(0, hp - bite)
+}
+
+@export("ds_points")
+pub fn points(enemy: i32, chain: i32) -> i32 {
+    let bonus: i32 = if enemy == 3 { 100 } else { 1 + enemy }
+    10 * bonus * std.num.clamp(chain, 1, 10)
+}
+
+test "only the last horde contains a boss" {
+    let bosses: i32 = 0
+    for w in 1..=5 {
+        let wave = w.to_i32()
+        for i in 0..count(wave).to_u64() {
+            if kind(wave, i.to_i32()) == 3 {
+                assert wave == 5
+                bosses += 1
+            }
+        }
+    }
+    assert bosses == 1
+}
+
+test "dash protects against contact and movement stays inside" {
+    assert damage(10, 3, 1) == 10
+    assert damage(10, 0, 0) == 0
+    assert advance(12.0, -1.0, 0.0, 20.0, 480.0) == 10.0
+    assert hit(3.0, 4.0, 5.0)
+    assert points(0, 22) == 100
+}

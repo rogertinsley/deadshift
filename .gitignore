@@ -1,0 +1,4 @@
+.DS_Store
+/core.wasm
+__pycache__/
+*.log
