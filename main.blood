@@ -1,12 +1,12 @@
 namespace deadshift
 
 @export("ds_count")
-pub fn count(wave: i32) -> i32 { 10 + 18 * wave }
+pub fn count(wave: i32) -> i32 { 100 + 100 * wave }
 
 @export("ds_kind")
 pub fn kind(wave: i32, index: i32) -> i32 {
-    if wave == 5 && index == 16 { return 3 }
-    if wave >= 3 && index % 11 == 5 { return 2 }
+    if wave == 5 && index == 250 { return 3 }
+    if wave >= 1 && index % 21 == 5 { return 2 }
     if wave >= 2 && index % 4 == 1 { return 1 }
     0
 }
@@ -15,28 +15,21 @@ pub fn kind(wave: i32, index: i32) -> i32 {
 pub fn health(enemy: i32) -> i32 {
     match enemy {
         1 => 1
-        2 => 8
-        3 => 110
+        2 => 7
+        3 => 200
         _ => 2
     }
 }
 
 @export("ds_speed")
 pub fn speed(wave: i32, enemy: i32, phase: f64) -> f64 {
-    let base = 19.0 + wave.to_f64() * 3.8
+    let base = 12.0 + wave.to_f64() * 2.2
     match enemy {
         1 => base * 1.85
         2 => base * 0.76
-        3 => if phase < 0.18 { 105.0 } else { 23.0 }
+        3 => if phase < 0.18 { 28.0 } else { 9.0 }
         _ => base
     }
-}
-
-@export("ds_move")
-pub fn advance(pos: f64, dx: f64, dy: f64, step: f64, limit: f64) -> f64 {
-    let length = std.f64.sqrt(dx * dx + dy * dy)
-    if length == 0.0 { return pos }
-    std.f64.clamp(pos + dx * step / length, 10.0, limit - 10.0)
 }
 
 @export("ds_hit")
@@ -45,22 +38,30 @@ pub fn hit(dx: f64, dy: f64, radius: f64) -> bool {
 }
 
 @export("ds_damage")
-pub fn damage(hp: i32, enemy: i32, immune: i32) -> i32 {
-    if immune > 0 { return hp }
-    let bite: i32 = if enemy >= 2 { 30 } else { 15 }
+pub fn damage(hp: i32, enemy: i32) -> i32 {
+    let bite: i32 = match enemy {
+        3 => 60
+        2 => 14
+        _ => 4
+    }
     std.num.max(0, hp - bite)
 }
 
-@export("ds_points")
-pub fn points(enemy: i32, chain: i32) -> i32 {
-    let bonus: i32 = if enemy == 3 { 100 } else { 1 + enemy }
-    10 * bonus * std.num.clamp(chain, 1, 10)
-}
+@export("ds_cost")
+pub fn cost(level: i32) -> i32 { 40 + 30 * level }
+
+@export("ds_reload")
+pub fn reload(level: i32) -> f64 { 0.48 - 0.09 * level.to_f64() }
+
+@export("ds_repair")
+pub fn repair(hp: i32, limit: i32) -> i32 { std.num.min(hp + 150, limit) }
 
 test "only the last horde contains a boss" {
     let bosses: i32 = 0
+    let total: i32 = 0
     for w in 1..=5 {
         let wave = w.to_i32()
+        total += count(wave)
         for i in 0..count(wave).to_u64() {
             if kind(wave, i.to_i32()) == 3 {
                 assert wave == 5
@@ -69,12 +70,16 @@ test "only the last horde contains a boss" {
         }
     }
     assert bosses == 1
+    assert total == 2000
 }
 
-test "dash protects against contact and movement stays inside" {
-    assert damage(10, 3, 1) == 10
-    assert damage(10, 0, 0) == 0
-    assert advance(12.0, -1.0, 0.0, 20.0, 480.0) == 10.0
+test "city damage, repair, upgrades and blast boundary" {
+    assert damage(10, 3) == 0
+    assert damage(20, 0) == 16
+    assert repair(0, 300) == 150
+    assert repair(290, 300) == 300
+    assert cost(2) > cost(1)
+    assert reload(3) < reload(1)
     assert hit(3.0, 4.0, 5.0)
-    assert points(0, 22) == 100
+    assert !hit(3.0, 5.0, 5.0)
 }

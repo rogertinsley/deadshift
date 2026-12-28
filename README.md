@@ -1,23 +1,30 @@
-# Dead Shift
+# Dead Shift • City Siege
 
-Survive five waves, clear 320 undead and take down the crowned king. Dead Shift is a pixel-art arena shooter built with [Blood](https://github.com/anomalyco/blood), WebAssembly and Canvas. It runs offline in a single HTML file.
+Command a city under attack from all four sides. Keep HQ standing through five waves, destroy 2,000 zombies and bring down the crowned king. Built with [Blood](https://github.com/anomalyco/blood), WebAssembly and Canvas.
 
-![Dead Shift title screen with a survivor surrounded by zombies](docs/title.png)
+![Wave five with an airstrike over the port and a horde approaching the city](docs/siege.png)
 
 ## Play
 
-[Download Dead Shift.html](https://github.com/rogertinsley/deadshift/raw/refs/heads/main/Dead%20Shift.html) and open the saved file in a desktop browser. Click **Start Shift** or press Enter. For iPad, use the local server below and play in landscape.
+[Download Dead Shift.html](https://github.com/rogertinsley/deadshift/raw/refs/heads/main/Dead%20Shift.html) and open the saved file in a desktop browser. It runs offline. For iPad, use the local server below and play in landscape.
 
-| Action | Keyboard and mouse | iPad |
+Tap **Take Command** or press Enter. Your turrets fire automatically. Hold and drag over a horde to shell it with the cannon. Select another command from the bottom bar, then tap its target. After each successful command you return to the cannon.
+
+| Key | Command | Effect |
 | --- | --- | --- |
-| Move | WASD or arrow keys | Drag on the left |
-| Shoot | Auto-fire or hold the mouse button to aim | Auto-fire |
-| Dash | Space | Tap Dash |
-| Blast | E | Tap Blast |
-| Pause or resume | P or Escape | Tap Ⅱ, then tap to resume |
-| Toggle sound | M | Device volume |
+| 1 | Cannon | Fire continuously wherever you hold |
+| 2 | Airstrike | Sweep five explosions across the target |
+| 3 | Warhead | Detonate a huge blast. Kills recharge it |
+| 4 | Upgrade | Raise a turret to level 2 for $70 or level 3 for $100 |
+| 5 | Repair | Restore up to 150 HP or rebuild a fallen district for $40 |
 
-Purple brutes explode when they die. Lure a crowd around one before taking it down. Dodge the pink circles, grab cyan pickups for rapid fire and collect red crosses to heal. Each cleared wave restores up to 20 HP. Waves two and four add extra shots.
+Tap the pause icon or press P to pause. Tap SFX or press M to toggle sound. Purple brutes explode when killed, so target them inside crowds. Your own explosions spare your buildings.
+
+## Run the city
+
+The port shortens airstrike cooldowns, power keeps turrets firing quickly, the bank earns extra credits from kills and the med bay gradually heals surviving buildings. You lose a district's benefit when it falls. Rebuild it to restore service. If HQ falls, the siege ends.
+
+![Dead Shift City Siege title screen](docs/title.png)
 
 ## Play over Wi-Fi
 
@@ -50,7 +57,7 @@ sbx exec blood-horde python3 serve.py
 
 ## Source
 
-- [main.blood](main.blood) defines waves, enemy stats, movement, hit detection, damage, base scoring and native tests.
+- [main.blood](main.blood) defines waves, enemy stats, speed, blast range checks, damage, repairs, turret costs and reload times and native tests.
 - [game.html](game.html) handles the simulation loop, input, rendering, sound and effects.
 - [build.sh](build.sh) runs tests, checks and lint, compiles the Blood module and embeds it in `Dead Shift.html`.
 

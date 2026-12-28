@@ -12,8 +12,8 @@
 Use the Docker Sandboxes shell workspace described in README.md. Run commands from the repository root. For Blood language changes, read the [Blood skill](https://github.com/anomalyco/blood/blob/7cc7a124636b7b9cccf887a5d717dc2b81079a32/skills/blood/SKILL.md) and check the installed toolchain with `sbx exec blood-horde blood --version`. This project targets 0.0.26.
 
 1. Add or update tests in `main.blood` when changing gameplay rules. Run `sbx exec blood-horde sh build.sh` for tests, type checking, lint and WebAssembly packaging.
-2. Open the generated file offline. Verify start, movement, automatic fire, manual aim, dash, blast, pause and restart. Check the browser console for errors.
-3. For touch changes, test landscape mode with simultaneous movement and action taps. Check that releasing a finger or switching tabs stops movement.
-4. For wave or scoring changes, verify chain explosions count each kill once, the boss appears only in wave five and a full clear records 320 kills. Update the menu and README if the total changes.
+2. Open the generated file offline. Verify start, cannon drag, airstrikes, warheads, turret upgrades, repairs, pause and restart. Check the browser console for errors.
+3. For touch changes, test landscape mode with target selection and sustained cannon fire. Check that releasing a finger or switching tabs stops continuous fire.
+4. For wave or scoring changes, verify chain explosions count each kill once, the boss appears only in wave five and a full clear records 2,000 kills. Test district destruction, rebuilding and HQ defeat. Update the menu and README if the total changes.
 
 The vendored `install.sh` comes from upstream Blood. Keep its source reference and license in sync when updating it.
