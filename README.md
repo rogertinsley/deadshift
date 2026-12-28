@@ -8,10 +8,11 @@ Command a city under attack from all four sides. Survive 25 waves and 17,000 zom
 
 [Download Dead Shift.html](https://github.com/rogertinsley/deadshift/raw/refs/heads/main/Dead%20Shift.html) and open the saved file in a desktop browser. It runs offline. For iPad, use the local server below and play in landscape.
 
-Tap **Take Command** or press Enter. Your turrets fire automatically. Hold and drag over a horde to shell it with the cannon. Select another command from the bottom bar, then tap its target. After each successful command you return to the cannon.
+Tap **Take Command** or press Enter. Your turrets fire automatically. Hold and drag to aim ricochets from HQ. Switch to the cannon for direct bombardment. Select another command from the bottom bar, then tap its target. After a strike, repair or upgrade you return to your selected weapon.
 
 | Key | Command | Effect |
 | --- | --- | --- |
+| 6 | Ricochet | Bank shots off walls and bounce between enemies |
 | 1 | Cannon | Fire continuously wherever you hold |
 | 2 | Airstrike | Sweep five explosions across the target |
 | 3 | Warhead | Detonate a huge blast. Kills recharge it |
@@ -20,6 +21,23 @@ Tap **Take Command** or press Enter. Your turrets fire automatically. Hold and d
 | L | Orbital laser | From wave 6, tap the credit counter to sweep the city for $200 |
 
 Tap the pause icon or press P to pause. Tap SFX or press M to toggle sound. Purple brutes explode when killed, so target them inside crowds. Your own explosions spare your buildings.
+
+## Chain shots and fuse cores
+
+Land **12 ricochet hits** with no more than 1.35 seconds between hits to trigger **four seconds of multiball**. Keep firing to launch three shots at once. Aim along a crowded street so the first impact can redirect the shot into another zombie. Your longest chain appears on pause and at the end of the run.
+
+Choose a core after wave one. After wave two, add a second core to lock in a fusion for the run. Tap a card or press 1–3. The order of the cores doesn't matter.
+
+| Cores | Fusion | Effect |
+| --- | --- | --- |
+| Ember + Volt | Plasma | Lightning arcs detonate |
+| Ember + Frost | Comet | Explosive shots split on first impact |
+| Frost + Volt | Hailstorm | Lightning freezes nearby enemies and repeat hits shatter them |
+| Ember + Ember | Supernova | Every third hit from the same ball makes a bigger blast |
+| Volt + Volt | Storm | Lightning jumps to up to three more zombies |
+| Frost + Frost | Glacier | Freeze a group and split into ice shards |
+
+![Fusion options after picking Ember](docs/fusion.png)
 
 ## Build your arsenal
 
@@ -35,7 +53,7 @@ Watch the highlighted edge during a breach. Ranged spitters arrive in wave 6 and
 
 ## Checkpoints
 
-When browser storage is available, the game saves the start of each wave locally. **Resume** restores your buildings, credits, kills, charge and perks. **Retry Wave** uses the same checkpoint after defeat. **New Game** replaces it. Return in the same browser at the same address to continue.
+When browser storage is available, the game saves the start of each wave locally. **Resume** restores your buildings, credits, kills, charge, cores and perks. Saves from before ricochets were added receive core choices on the next two wave clears that do not offer a city upgrade or end the campaign. **Retry Wave** uses the same checkpoint after defeat. **New Game** replaces it. Return in the same browser at the same address to continue.
 
 ## Run the city
 

@@ -112,15 +112,138 @@ const perks=[
 ]
 const bosses=['THE KING','THE USURPER','THE TYRANT','THE EMPEROR','THE DEATHLORD']
 let ranks,choices,freeze,drone,checkpoint,front,laser,beamY
+// Each launch remembers its targets. Shards cannot recursively split.
+const cores=[
+ ['EMBER','#ff8349','Explosive hits','Blast nearby foes'],
+ ['VOLT','#df97ff','Chain lightning','Zap a second target'],
+ ['FROST','#66ecff','Freezing hits','Slow nearby foes'],
+ ['SUPERNOVA','#ff583b','Giant fireballs','Every 3rd hit erupts'],
+ ['STORM','#cc83ff','Forked lightning','Zap three targets'],
+ ['GLACIER','#47dbff','Freeze a crowd','Launch ice shards'],
+ ['HAILSTORM','#a1caff','Frost + lightning','Shatter chilled foes'],
+ ['COMET','#ffb859','Explosive shards','Split on first hit'],
+ ['PLASMA','#ff77ab','Chain lightning','Each arc explodes']
+]
+let balls,loadout,primary,combo,comboTime,overdrive,ping,peak
+function form(id=-1){
+ const pair=id<0?loadout:[...loadout,id]
+ return pair.length<2?(pair[0]??-1):B.ds_fusion(...pair)
+}
+function launch(x,y,a,small=false){
+ if(balls.length>=28)return
+ balls.push({x,y,vx:Math.cos(a),vy:Math.sin(a),age:0,small,hit:new Set(),path:[],walls:0})
+}
+function ricochetHit(o,z,f){
+ const before=z.chill>clock
+ o.hit.add(z)
+ let n=o.hit.size
+ z.hp-=B.ds_orb_damage(n-1,ranks[0],Number(overdrive>0));z.hit=.08
+ comboTime=1.35;combo++;peak=Math.max(peak,combo)
+ if(combo===12){
+   overdrive=4;beep(180,.45,.09,'triangle',1200)
+   effect('text',360,160,1,{txt:'MULTIBALL!'})
+ }
+ if(ping<=0){beep(310+25*Math.min(24,combo),.085,.053,'sine',660+n*60);ping=.045}
+ const color=cores[f]?.[1]||lime
+ effect('spark',z.x,z.y,.18,{color})
+ if(f===0||f===3||f===7)boom(z.x,z.y,f===3&&n%3===0?46:17,3)
+ if(f===2||f===5||f===6){
+   if(before&&f===6)boom(z.x,z.y,31,7)
+   for(const a of enemies)if(B.ds_hit(z.x-a.x,z.y-a.y,f===5?64:38))a.chill=clock+1.7
+ }
+ if(f===1||f===4||f===6||f===8){
+   let arcs=f===4?3:1
+   for(const a of enemies)if(a!==z&&a.hp>0&&B.ds_hit(z.x-a.x,z.y-a.y,66)){
+     a.hp-=3;a.hit=.09
+     effect('line',z.x,z.y,.16,{tx:a.x,ty:a.y,col:color})
+     if(f===8)boom(a.x,a.y,22,3)
+     if(!--arcs)break
+   }
+ }
+ if(!o.small&&n===1&&(f===5||f===7)){
+   for(let s of [-1,1]){
+     let last=balls.length
+     launch(z.x,z.y,Math.atan2(o.vy,o.vx)+s*.85,true)
+     if(last<balls.length)balls[last].hit.add(z)
+   }
+ }
+ // Seek a fresh target within a short hop, otherwise reflect off the contact normal.
+ let next=null,d=105**2
+ for(let a of enemies)if(a.hp>0&&!o.hit.has(a)){
+   let r=(a.x-o.x)**2+(a.y-o.y)**2
+   if(r<d&&r>4){next=a;d=r}
+ }
+ let a=next?Math.atan2(next.y-o.y,next.x-o.x):
+   2*Math.atan2(o.y-z.y,o.x-z.x)-Math.atan2(o.vy,o.vx)+Math.PI
+ o.vx=Math.cos(a);o.vy=Math.sin(a)
+}
+function moveBalls(dt){
+ ping-=dt;if(overdrive>0&&overdrive<=dt)combo=0;overdrive-=dt;comboTime-=dt
+ if(comboTime<=0&&overdrive<=0)combo=0
+ const f=form()
+ for(let o of balls.slice()){
+   o.age+=dt
+   let steps=Math.ceil(440*dt/6),step=440*dt/steps
+   for(let i=0;i<steps;i++){
+     o.path.push([o.x,o.y]);if(o.path.length>10)o.path.shift()
+     o.x+=o.vx*step;o.y+=o.vy*step
+     if(o.x<5||o.x>715){o.x=Math.max(5,Math.min(715,o.x));o.vx*=-1;o.walls++}
+     if(o.y<43||o.y>384){o.y=Math.max(43,Math.min(384,o.y));o.vy*=-1;o.walls++}
+     for(let z of enemies)if(z.hp>0&&Math.abs(z.x-o.x)<21&&!o.hit.has(z)&&B.ds_hit(z.x-o.x,z.y-o.y,z.k===3?20:10)){
+       ricochetHit(o,z,f);break
+     }
+     if(o.hit.size>=(o.small?3:6)||o.walls>4){o.age=4;break}
+   }
+ }
+ balls=balls.filter(o=>o.age<(o.small?1.25:2.4))
+}
+function paintBalls(){
+ const color=cores[form()]?.[1]||lime
+ for(let o of balls){
+   let r=o.small?3:5
+   for(let j=0;j<o.path.length;j++){
+     let [x,y]=o.path[j]
+     g.globalAlpha=(j+1)/12
+     disc(x,y,r*(j+1)/10,color)
+   }
+   g.globalAlpha=1;glow(o.x,o.y,16,color+'9c')
+   disc(o.x,o.y,r+1,color);disc(o.x,o.y,r-1,white)
+ }
+ if(primary===5&&held!==null){
+   let a=Math.atan2(aim.y-206,aim.x-360)
+   for(let j=30;j<120;j+=12)disc(360+j*Math.cos(a),206+j*Math.sin(a),1.6,color)
+ }
+}
+function coreCards(){
+ label('WAVE '+wave+' CLEAR   /   +$70',360,65,15,gold)
+ label(loadout.length?'FUSE WITH '+cores[loadout[0]][0]:'CHOOSE A RICOCHET CORE',360,99,24,white)
+ label(loadout.length?'Pick a second core to lock in your fusion':'Combine two cores for a new weapon next wave',360,124,13,cyan)
+ for(let i=0;i<3;i++){
+   let id=form(i),[name,color,l1,l2]=cores[id],x=55+i*206
+   box(x,151,198,194,ink);box(x,151,198,4,color)
+   glow(x+99,193,37,color+'68')
+   ring(x+99,193,21,color,1.5);disc(x+99,193,12,color);disc(x+95,189,4,white)
+   for(let j=0;j<3;j++)disc(x+99+21*Math.cos(t*2+j*tau/3),193+21*Math.sin(t*2+j*tau/3),3,white)
+   label(name,x+99,240,19,color);label(l1,x+99,264,14);label(l2,x+99,282,14)
+   panel(x+9,299,180,35,(i+1)+'  '+(loadout.length?'+ ':'')+cores[i][0],color)
+ }
+ label('12 QUICK HITS   /   4 SECONDS OF MULTIBALL',360,378,14,lime)
+}
+function installCore(i){
+ if(mode!=='core'||i<0||i>2)return
+ loadout.push(i);primary=5;round()
+ announce(cores[form()][0]+'   /   HOLD TO FIRE')
+}
+
 let pendingShot=false
 function saveWave(){
- checkpoint={wave,cash,kills,charge,ranks:[...ranks],sites:sites.map(({hp,max,level})=>({hp,max,level}))}
+ checkpoint={loadout:[...loadout],primary,peak,wave,cash,kills,charge,ranks:[...ranks],sites:sites.map(({hp,max,level})=>({hp,max,level}))}
  try{localStorage.setItem(saveKey,JSON.stringify(checkpoint))}catch{}
 }
 function resumeWave(){
  if(!checkpoint)return
  let data=checkpoint
- reset();wave=data.wave-1;cash=data.cash;kills=data.kills;charge=data.charge;ranks=[...data.ranks]
+ reset();loadout=data.loadout||[];primary=data.primary??5;peak=data.peak||0;wave=data.wave-1;cash=data.cash;kills=data.kills;charge=data.charge;ranks=[...data.ranks]
  data.sites.forEach((b,i)=>Object.assign(sites[i],b))
  round()
 }
@@ -138,14 +261,15 @@ function choose(i){
 }
 function briefing(){
  if(wave%5===0)return bosses[Math.min(4,wave/5-1)]+'   /   BOSS WAVE'
- if(wave===1)return 'HOLD TO FIRE  •  PROTECT HQ'
+ if(wave===1)return 'HOLD TO AIM   /   12 HITS = MULTIBALL'
  if(wave===6)return 'SPITTERS  /  LASER UNLOCKED [L]'
  if(wave===12)return 'ARMORED HORDE   /   USE EXPLOSIVES'
  return ['','RUNNER RUSH','CROSSFIRE','RED MOON','BREACH FROM '+['NORTH','SOUTH','WEST','EAST'][front]][wave%5]
 }
 let mode='menu',t=0,sites,enemies,effects,marks,orders,selected,aim,held,wave,kills,cash,spawned,clock,next,charge,cool,gun,shake,notice,message,delay,rumble=0,record=0
-const names=['CANNON','AIRSTRIKE','WARHEAD','UPGRADE','REPAIR']
+const names=['CANNON','AIRSTRIKE','WARHEAD','UPGRADE','REPAIR','RICOCHET']
 function reset(){
+ loadout=[];balls=[];primary=5;peak=combo=comboTime=overdrive=ping=0
  ranks=perks.map(()=>0);choices=[];freeze=drone=0
  sites=[['HQ',360,216],['PORT',225,134],['POWER',495,134],['BANK',225,298],['MED BAY',495,298]].map(([name,x,y],i)=>{
    let max=i?300:700
@@ -166,7 +290,7 @@ function start(resume=false){
  reset();round()
 }
 function round(){
- pendingShot=false;wave++;clock=spawned=next=0;mode='play';held=null
+ balls=[];combo=comboTime=overdrive=ping=0;pendingShot=false;wave++;clock=spawned=next=0;mode='play';held=null
  laser=0;selected=gun=freeze=shake=cool=0;orders=[];effects=[];front=Math.floor(wave/5)%4;drone=2
  sites.forEach(b=>{b.fire=0;b.hit=0})
  saveWave()
@@ -297,9 +421,18 @@ function tick(dt){
  orders=orders.filter(o=>o.wait>0)
  if((pendingShot||held!==null)&&gun<=0){
    pendingShot=false
+   if(primary===5){
+     gun=overdrive>0?.21:.27
+     const angle=Math.atan2(aim.y-206,aim.x-360)
+     launch(360,206,angle)
+     if(overdrive>0){launch(360,206,angle+.29);launch(360,206,angle-.29)}
+     beep(350,.06,.028,'triangle',145)
+   }else{
    gun=.16;boom(aim.x,aim.y,23+4*ranks[0],3+2*ranks[0])
    effect('line',360,207,.12,{tx:aim.x,ty:aim.y,col:gold})
+   }
  }
+ moveBalls(dt)
  for(let b of sites){
    b.hit-=dt
    if(!b.hp)continue
@@ -338,6 +471,7 @@ function tick(dt){
    }
    let b=z.target,x=b.x-z.x,y=b.y-z.y,d=Math.hypot(x,y)
    z.phase=(z.phase+.23*dt)%1;z.hit-=dt
+   if(z.chill>clock)continue
    if(d>z.reach){
      let v=B.ds_speed(wave,z.k,z.phase)*dt*z.pace/d*(1+Math.min(.26,wave*.011))*(freeze>0?1-.24*ranks[2]:1)*(wave%5===3?1.16:1)
      z.x+=x*v;z.y+=y*v
@@ -356,7 +490,8 @@ function tick(dt){
  if(!enemies.length&&spawned===B.ds_count(wave)){
    mode='clear';delay=3;cash+=70;held=null;orders=[];effects=[];shake=0;cool=0
    if(wave===finale)return stop('won')
-   if(wave%3===0)offer()
+   if(loadout.length<2&&wave%3!==0)mode='core'
+   else if(wave%3===0)offer()
  }
 }
 function disc(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,tau);g.fill()}
@@ -467,20 +602,26 @@ function hud(){
  label(sound?'SFX ON':'SFX OFF',619,23,12,cyan)
  label('Ⅱ',692,25,20)
  box(0,390,W,60,ink)
- for(let i=0;i<5;i++){
-   let x=5+i*143,on=selected===i,col=on?lime:'#293e54',txt=on?ink:white
-   box(x,395,138,51,col);box(x,443,138,3,on?'#76a430':'#15283a')
-   g.save();g.translate(x+22,420)
-   if(!i){ring(0,0,9,txt,2);line(-14,0,14,0,txt,2);line(0,-14,0,14,txt,2)}
-   if(i===1){box(-2,-13,5,25,txt);box(-13,-3,27,5,txt);box(-7,8,15,4,txt)}
-   if(i===2){for(let j=0;j<3;j++){g.rotate(tau/3);g.beginPath();g.moveTo(0,0);g.arc(0,0,13,0,1.05);g.fillStyle=on?ink:gold;g.fill()}disc(0,0,5,col);disc(0,0,3,txt)}
-   if(i===3)for(let y of [-3,6]){line(-9,y,0,y-7,txt,3);line(0,y-7,9,y,txt,3)}
-   if(i===4){box(-4,-12,8,24,txt);box(-12,-4,24,8,txt)}
-   g.restore()
-   let sub=['HOLD FIRE',cool>0?Math.ceil(cool)+' SEC':'READY',charge>=100?'READY':Math.floor(charge)+'%','$70–190','$40'][i]
-   label(names[i],x+85,416,14,txt)
-   label(sub,x+85,433,12,on?'#365117':i>2?gold:cyan)
-   if(i===2)box(x,442,138*charge/100,3,gold)
+ const color=cores[form()]?.[1]||lime
+ for(let j=0;j<6;j++){
+   let i=[5,0,1,2,3,4][j],x=3+120*j,on=(selected||primary)===i,col=on?(i===5?color:lime):'#24394d'
+   box(x,395,114,51,col);box(x,443,114,3,on?'#070f1d55':'#15283a')
+   let title=i===5&&loadout.length?cores[form()][0]:names[i]
+   let sub=['HOLD FIRE',cool>0?Math.ceil(cool)+' SEC':'READY',charge>=100?'READY':Math.floor(charge)+'%','$70–190','$40',overdrive>0?'TRIPLE FIRE':'HOLD FIRE'][i]
+   if(on){
+     g.fillStyle=ink;g.textAlign='center';g.font='bold 15px monospace';g.fillText(title,x+57,416)
+     g.font='bold 12px monospace';g.fillText(sub,x+57,433)
+   }else{
+     label(title,x+57,416,14,i===5?color:white)
+     label(sub,x+57,433,12,i===3||i===4?gold:cyan)
+   }
+   if(i===2)box(x,442,114*charge/100,3,gold)
+ }
+ if(primary===5||balls.length){
+   box(7,360,150,26,ink);box(11,380,142,3,steel)
+   box(11,380,142*(overdrive>0?overdrive/4:Math.min(combo/12,1)),3,color)
+   label(overdrive>0?'MULTIBALL  '+overdrive.toFixed(1)+'s':combo+' / 12  HITS',82,375,13,color)
+   if(overdrive>0){box(7,339,150,21,ink);label(combo+' HIT CHAIN',82,355,15,gold)}
  }
  let hint=notice>0?message:selected?['','TAP TARGET  /  CARPET BOMB','TAP TARGET  /  NUCLEAR STRIKE','TAP BUILDING  /  UPGRADE TURRET','TAP BUILDING  /  REPAIR OR REBUILD'][selected]:''
  if(hint){box(192,41,336,22,ink);label(hint,360,57,13,lime)}
@@ -506,8 +647,8 @@ function home(){
    panel(184,261,170,44,'NEW GAME',gold)
    panel(365,261,172,44,'RESUME W'+checkpoint.wave)
  }else panel(245,261,230,44,'▶  TAKE COMMAND')
- label('HOLD TO FIRE   •   TAP TO DEPLOY',360,338,14)
- label('Keep HQ alive. Rebuild fallen districts.',360,363,13,cyan)
+ label('RICOCHET   /   FUSIONS   /   MULTIBALL',360,338,14)
+ label('Hold to fire. Chain 12 hits for triple shots.',360,363,13,cyan)
 }
 function draw(){
  g.save()
@@ -530,11 +671,12 @@ function draw(){
    box(x-18,y-3,36,6,steel);box(x-4,y-12,8,25,white);box(x-9,y+8,18,4,cyan)
  }
  for(let m of marks)box(m.x-m.r/2,m.y,m.r,m.r*.6,'#831f30b8')
- for(let z of enemies)if(z.k!==3)horde(z)
+ for(let z of enemies)if(z.k!==3){horde(z);if(z.chill>clock)ring(z.x,z.y-2,7,cyan)}
  const king=enemies.find(z=>z.k===3)
  if(king)horde(king)
  sites.forEach(base)
  for(let e of effects){
+   if(e.type==='spark')ring(e.x,e.y,4+e.age*76,e.color,2)
    if(e.type==='boom')explosion(e)
    if(e.type==='line')line(e.x,e.y,e.tx,e.ty,e.col,1.6)
    if(e.type==='text')label(e.txt,e.x,e.y-45*e.age,15,gold)
@@ -550,7 +692,8 @@ function draw(){
    box(0,beamY-2,W,4,white)
    for(let i=0;i<55;i++)box(R()*720,beamY-40*R(),2,5,cyan)
  }
- if(held!==null)ring(aim.x,aim.y,24+4*ranks[0],white)
+ paintBalls()
+ if(held!==null)ring(aim.x,aim.y,primary===5?10:24+4*ranks[0],white)
  g.restore();hud()
  if(mode==='play'&&king&&notice<=0&&!selected){
    box(249,39,222,20,ink);box(249,57,222*king.hp/king.max,3,red)
@@ -558,10 +701,12 @@ function draw(){
  }
  if(mode!=='play'){
    box(0,0,W,H,'#030916b8')
+   if(mode==='core')return coreCards()
    if(mode==='pick')return showChoices()
    if(mode==='lost'||mode==='won'){
      label(mode==='won'?'CITY SAVED':'HQ OVERRUN',360,146,34,mode==='won'?lime:red)
      label('WAVE '+wave+'    /    '+kills+' KILLS    /    BEST '+record,360,192,16)
+     label('LONGEST CHAIN   '+peak+' HITS',360,220,14,cyan)
      panel(150,240,190,46,'NEW GAME',gold)
      panel(366,240,204,46,mode==='won'?'GO ENDLESS':'RETRY WAVE')
      return
@@ -572,13 +717,16 @@ function draw(){
      label('PORT  Faster airstrikes     POWER  Faster turrets',360,238,14,cyan)
      label('BANK  More credits     MED BAY  Passive repairs',360,260,14,cyan)
      label('WAVE 6+   /   TAP CREDITS FOR A $200 LASER',360,288,13,lime)
-     label('TAP TO RESUME',360,330,18,gold)
+     label('BEST CHAIN  '+peak+'   /   '+(cores[form()]?.[0]||'RICOCHET'),360,317,14,white)
+     label('TAP TO RESUME',360,355,18,gold)
    }else label(mode==='clear'?'NEXT WAVE IN '+Math.ceil(delay):'BEST '+record+'   /   TAP TO REPLAY',360,264,17,gold)
  }
 }
 function pause(){pendingShot=false;held=null;if(mode==='play')mode='paused';else if(mode==='paused')mode='play'}
 function select(i){
- pendingShot=false;held=null;notice=0;selected=selected===i?0:i
+ pendingShot=false;held=null;notice=0
+ if(i===5||i===0){primary=i;selected=0;return}
+ selected=selected===i?0:i
  if(i===1&&cool>0||i===2&&charge<100){selected=0;announce('WEAPON RECHARGING')}
  beep(580,.08,.035,'triangle',310)
 }
@@ -590,6 +738,10 @@ c.onpointerdown=e=>{
  const {x,y}=point(e)
  if(mode==='paused')return pause()
  if(mode==='clear')return
+ if(mode==='core'){
+   if(y>=151&&y<=345)installCore(Math.floor((x-55)/206))
+   return
+ }
  if(mode==='pick'){
    if(y>=170&&y<=324)choose(Math.floor((x-56)/205))
    return
@@ -606,19 +758,20 @@ c.onpointerdown=e=>{
    return start(true)
  }
  if(y<38){if(x>660)pause();else if(x>585)sound=!sound;else if(x>=501)orbital();return}
- if(y>=390)return select(Math.min(4,Math.floor(x/143)))
+ if(y>=390)return select([5,0,1,2,3,4][Math.min(5,Math.floor(x/120))])
  c.setPointerCapture(e.pointerId);command(x,y,e.pointerId)
 }
 c.onpointermove=e=>{if(held===e.pointerId)aim=point(e)}
 c.onlostpointercapture=c.onpointercancel=c.onpointerup=e=>{if(held===e.pointerId)held=null}
 onkeydown=e=>{
  if(e.repeat)return
+ if(mode==='core'&&/^[1-3]$/.test(e.key))return installCore(+e.key-1)
  if(mode==='pick'&&/^[1-3]$/.test(e.key))return choose(+e.key-1)
  if(e.key==='Enter'&&['menu','lost','won'].includes(mode))return mode==='won'?round():start(!!checkpoint)
  if(['p','Escape'].includes(e.key))pause()
  if(e.key==='l')orbital()
  if(e.key==='m')sound=!sound
- if(mode==='play'&&/^[1-5]$/.test(e.key))select(+e.key-1)
+ if(mode==='play'&&/^[1-6]$/.test(e.key))select(+e.key-1)
 }
 onblur=()=>{if(mode==='play')pause()}
 document.onvisibilitychange=()=>{if(document.hidden)onblur()}
