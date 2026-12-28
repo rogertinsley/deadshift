@@ -1,8 +1,8 @@
 # Dead Shift • City Siege
 
-Command a city under attack from all four sides. Keep HQ standing through five waves, destroy 2,000 zombies and bring down the crowned king. Built with [Blood](https://github.com/anomalyco/blood), WebAssembly and Canvas.
+Command a city under attack from all four sides. Survive 25 waves and 17,000 zombies, then choose **Go Endless** to see how long your city can hold. A king attacks every fifth wave. Built with [Blood](https://github.com/anomalyco/blood), WebAssembly and Canvas.
 
-![Wave five with an airstrike over the port and a horde approaching the city](docs/siege.png)
+![Wave 25 with an airstrike and the Deathlord approaching HQ](docs/siege.png)
 
 ## Play
 
@@ -15,10 +15,27 @@ Tap **Take Command** or press Enter. Your turrets fire automatically. Hold and d
 | 1 | Cannon | Fire continuously wherever you hold |
 | 2 | Airstrike | Sweep five explosions across the target |
 | 3 | Warhead | Detonate a huge blast. Kills recharge it |
-| 4 | Upgrade | Raise a turret to level 2 for $70 or level 3 for $100 |
+| 4 | Upgrade | Boost a turret up to level 6 for $70–190 per upgrade |
 | 5 | Repair | Restore up to 150 HP or rebuild a fallen district for $40 |
+| L | Orbital laser | From wave 6, tap the credit counter to sweep the city for $200 |
 
 Tap the pause icon or press P to pause. Tap SFX or press M to toggle sound. Purple brutes explode when killed, so target them inside crowds. Your own explosions spare your buildings.
+
+## Build your arsenal
+
+Every third wave offers a choice of upgrades while there are still ranks available. Tap a card or press 1–3. Each upgrade stacks up to three times and lasts for the run.
+
+- **Heavy Shells** increases cannon damage and radius. **Tesla Grid** chains turret shots through nearby zombies.
+- **Frostbite** slows surviving enemies after a warhead. **Aftershock** surrounds the detonation with extra blasts.
+- **Gunship** automatically bombs clusters. **Bunkers** adds 100 maximum HP to every building per rank.
+
+![Choosing an upgrade after a wave](docs/upgrades.png)
+
+Watch the highlighted edge during a breach. Ranged spitters arrive in wave 6 and armored zombies join in wave 12. Kings drain buildings across the city if left alive. Save a warhead or laser for their arrival.
+
+## Checkpoints
+
+When browser storage is available, the game saves the start of each wave locally. **Resume** restores your buildings, credits, kills, charge and perks. **Retry Wave** uses the same checkpoint after defeat. **New Game** replaces it. Return in the same browser at the same address to continue.
 
 ## Run the city
 

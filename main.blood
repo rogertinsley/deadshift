@@ -1,11 +1,13 @@
 namespace deadshift
 
 @export("ds_count")
-pub fn count(wave: i32) -> i32 { 100 + 100 * wave }
+pub fn count(wave: i32) -> i32 { 160 + 40 * std.num.min(40, wave) }
 
 @export("ds_kind")
 pub fn kind(wave: i32, index: i32) -> i32 {
-    if wave == 5 && index == 250 { return 3 }
+    if wave % 5 == 0 && index == count(wave) / 2 { return 3 }
+    if wave >= 12 && index % 31 == 10 { return 5 }
+    if wave >= 6 && index % 27 == 9 { return 4 }
     if wave >= 1 && index % 21 == 5 { return 2 }
     if wave >= 2 && index % 4 == 1 { return 1 }
     0
@@ -17,15 +19,19 @@ pub fn health(enemy: i32) -> i32 {
         1 => 1
         2 => 7
         3 => 200
+        4 => 4
+        5 => 14
         _ => 2
     }
 }
 
 @export("ds_speed")
 pub fn speed(wave: i32, enemy: i32, phase: f64) -> f64 {
-    let base = 12.0 + wave.to_f64() * 2.2
+    let base = 14.0 + std.num.min(wave, 40).to_f64() * 0.58
     match enemy {
-        1 => base * 1.85
+        1 => base * 1.78
+        4 => base * 0.89
+        5 => base * 0.72
         2 => base * 0.76
         3 => if phase < 0.18 { 28.0 } else { 9.0 }
         _ => base
@@ -42,6 +48,8 @@ pub fn damage(hp: i32, enemy: i32) -> i32 {
     let bite: i32 = match enemy {
         3 => 60
         2 => 14
+        4 => 8
+        5 => 18
         _ => 4
     }
     std.num.max(0, hp - bite)
@@ -51,26 +59,26 @@ pub fn damage(hp: i32, enemy: i32) -> i32 {
 pub fn cost(level: i32) -> i32 { 40 + 30 * level }
 
 @export("ds_reload")
-pub fn reload(level: i32) -> f64 { 0.48 - 0.09 * level.to_f64() }
+pub fn reload(level: i32) -> f64 { 0.48 - 0.09 * std.num.min(level, 3).to_f64() - 0.027 * std.num.max(0, level - 3).to_f64() }
 
 @export("ds_repair")
 pub fn repair(hp: i32, limit: i32) -> i32 { std.num.min(hp + 150, limit) }
 
-test "only the last horde contains a boss" {
+test "every fifth wave contains a king" {
     let bosses: i32 = 0
     let total: i32 = 0
-    for w in 1..=5 {
+    for w in 1..=25 {
         let wave = w.to_i32()
         total += count(wave)
         for i in 0..count(wave).to_u64() {
             if kind(wave, i.to_i32()) == 3 {
-                assert wave == 5
+                assert wave % 5 == 0
                 bosses += 1
             }
         }
     }
-    assert bosses == 1
-    assert total == 2000
+    assert bosses == 5
+    assert total == 17000
 }
 
 test "city damage, repair, upgrades and blast boundary" {
@@ -82,4 +90,13 @@ test "city damage, repair, upgrades and blast boundary" {
     assert reload(3) < reload(1)
     assert hit(3.0, 4.0, 5.0)
     assert !hit(3.0, 5.0, 5.0)
+}
+
+test "reinforcements and endless mode remain bounded" {
+    assert kind(6, 9) == 4
+    assert kind(12, 10) == 5
+    assert count(1000) == 1760
+    assert kind(100, 880) == 3
+    assert reload(6) > 0.0
+    assert reload(6) < reload(3)
 }
